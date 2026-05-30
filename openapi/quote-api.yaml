@@ -1,0 +1,117 @@
+openapi: 3.0.3
+info:
+  title: Acme Quote API
+  version: "1.0.0"
+  description: >
+    Pricing API for insurance quotes. Submit a policy's key attributes and
+    receive a premium quote.
+servers:
+  - url: http://localhost:4000
+    description: Local mock
+security:
+  - ApiKeyAuth: []
+paths:
+  /v1/quotes:
+    post:
+      summary: Create a premium quote
+      operationId: createQuote
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuoteRequest"
+      responses:
+        "200":
+          description: Quote created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuoteResponse"
+        "401":
+          description: Missing or invalid API key
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+  schemas:
+    QuoteRequest:
+      type: object
+      required:
+        - product
+        - sumInsured
+        - dateOfBirth
+        - riskCategory
+      properties:
+        product:
+          type: string
+          enum: [life, auto, home]
+          description: Product line for the quote.
+        sumInsured:
+          type: integer
+          description: >
+            Total sum insured, in the smallest currency unit (minor units).
+            For USD this is cents — e.g. 5000000 represents $50,000.00.
+          example: 5000000
+        dateOfBirth:
+          type: string
+          format: date
+          description: Policyholder date of birth, formatted as YYYY-MM-DD.
+          example: "1988-04-12"
+        riskCategory:
+          type: string
+          enum: [standard, preferred, substandard]
+          description: Underwriting risk category.
+    QuoteResponse:
+      type: object
+      required:
+        - quoteId
+        - premium
+        - currency
+        - validUntil
+      properties:
+        quoteId:
+          type: string
+          example: q_8f3ka9d2
+        premium:
+          type: integer
+          description: >
+            Quoted premium, expressed in the smallest currency unit (minor units).
+            For USD this is cents — e.g. 12500 represents $125.00.
+          example: 12500
+        currency:
+          type: string
+          example: USD
+        validUntil:
+          type: string
+          format: date-time
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+    ValidationError:
+      type: object
+      properties:
+        error:
+          type: string
+        messages:
+          type: array
+          items:
+            type: string
